@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Inventory from "./pages/Inventory";
 import Today from "./pages/Today";
 import Count from "./pages/Count";
@@ -34,15 +34,25 @@ function App() {
     localStorage.setItem("theme", theme);
   }, [theme]);
 
+  // On phones the tabs scroll sideways; keep the current tab in view.
+  const location = useLocation();
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const active = tabsRef.current?.querySelector<HTMLElement>(".navlink.active");
+    active?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [location.pathname]);
+
   return (
     <div className="shell">
       <nav className="sidebar">
         <div className="brand">Barback</div>
-        {pages.map((p) => (
-          <NavLink key={p.path} to={p.path} className="navlink">
-            {p.label}
-          </NavLink>
-        ))}
+        <div className="navlinks" ref={tabsRef}>
+          {pages.map((p) => (
+            <NavLink key={p.path} to={p.path} className="navlink">
+              {p.label}
+            </NavLink>
+          ))}
+        </div>
         <button className="toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
           {theme === "light" ? "Dark mode" : "Light mode"}
         </button>
