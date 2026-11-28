@@ -33,7 +33,7 @@ function Today() {
         <div>
           <h2>Cocktail Lab</h2>
           <p className="muted">
-            I'll build drinks from what's on your shelf and help move overstock. Coming in Build 6.
+            Tell me about your guest and I'll build a drink from what's on your shelf, featuring the overstock.
           </p>
           <Link to="/lab" className="btn">Open the Lab</Link>
         </div>

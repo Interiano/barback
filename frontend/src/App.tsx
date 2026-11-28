@@ -5,6 +5,7 @@ import Today from "./pages/Today";
 import Count from "./pages/Count";
 import Orders from "./pages/Orders";
 import Settings from "./pages/Settings";
+import Lab from "./pages/Lab";
 import "./App.css";
 
 const pages = [
@@ -66,8 +67,9 @@ function App() {
           <Route path="/count" element={<Count />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/lab" element={<Lab />} />
           {pages
-            .filter((p) => !["/today", "/inventory", "/orders", "/settings"].includes(p.path))
+            .filter((p) => !["/today", "/inventory", "/orders", "/settings", "/lab"].includes(p.path))
             .map((p) => (
               <Route key={p.path} path={p.path} element={<ComingSoon title={p.label} />} />
             ))}
