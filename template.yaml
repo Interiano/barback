@@ -339,6 +339,36 @@ Resources:
         DNSName: !GetAtt SiteDistribution.DomainName
         HostedZoneId: Z2FDTNDATAQYW2
 
+  # Alerts: email you when the API returns server errors (5xx).
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: barback-alerts
+      Subscription:
+        - Protocol: email
+          Endpoint: interiano88.julio@gmail.com
+
+  Api5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: barback-api-5xx
+      AlarmDescription: The Barback API returned at least one server error in 5 minutes
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref HttpApi
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlertsTopic
+      OKActions:
+        - !Ref AlertsTopic
+
 Outputs:
   ApiUrl:
     Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
