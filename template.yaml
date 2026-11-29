@@ -35,6 +35,14 @@ Resources:
               issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
               audience:
                 - !Ref UserPoolClient
+      # Rate limits: requests per second (Rate) and short bursts (Burst).
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 10
+        ThrottlingBurstLimit: 20
+      RouteSettings:
+        "POST /ai/lab": # Bedrock costs money per call, so this route gets a tighter limit
+          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 3
       CorsConfiguration:
         AllowOrigins:
           - http://localhost:5173
