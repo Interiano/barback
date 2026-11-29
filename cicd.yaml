@@ -125,8 +125,34 @@ Resources:
             Principal:
               Service: cloudformation.amazonaws.com
             Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/AdministratorAccess # tightened in Build 8
+      Policies:
+        - PolicyName: build-barback
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Only the AWS services Barback's template actually uses.
+              - Effect: Allow
+                Action:
+                  - lambda:*
+                  - apigateway:*
+                  - dynamodb:*
+                  - cognito-idp:*
+                  - s3:*
+                  - cloudfront:*
+                  - logs:*
+                  - sns:*
+                  - cloudwatch:*
+                  - route53:ChangeResourceRecordSets
+                  - route53:GetChange
+                  - route53:GetHostedZone
+                  - route53:ListResourceRecordSets
+                  - acm:DescribeCertificate
+                  - acm:ListCertificates
+                Resource: '*'
+              # IAM only for the stack's own roles (barback-dev-...). No users, no other roles.
+              - Effect: Allow
+                Action: iam:*
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/${AppStackName}-*
 
 Outputs:
   DeployRoleArn:
