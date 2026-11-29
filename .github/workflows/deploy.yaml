@@ -49,3 +49,31 @@ jobs:
           --no-confirm-changeset
           --no-fail-on-empty-changeset
           --role-arn arn:aws:iam::343253677879:role/barback-cfn-exec
+
+      - name: Read stack outputs
+        run: |
+          get() { aws cloudformation describe-stacks --stack-name "$STACK_NAME" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          echo "VITE_API_URL=$(get ApiUrl)" >> "$GITHUB_ENV"
+          echo "VITE_USER_POOL_ID=$(get UserPoolId)" >> "$GITHUB_ENV"
+          echo "VITE_USER_POOL_CLIENT_ID=$(get UserPoolClientId)" >> "$GITHUB_ENV"
+          echo "SITE_BUCKET=$(get SiteBucketName)" >> "$GITHUB_ENV"
+          echo "DISTRIBUTION_ID=$(get SiteDistributionId)" >> "$GITHUB_ENV"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload site
+        run: aws s3 sync frontend/dist "s3://$SITE_BUCKET" --delete
+
+      - name: Clear CloudFront cache
+        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
