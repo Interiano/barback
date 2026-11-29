@@ -62,6 +62,9 @@ Resources:
     Type: AWS::Cognito::UserPool
     Properties:
       UserPoolName: barback-users
+      # Only an admin can create accounts. Nobody can sign themselves up.
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
       UsernameAttributes: [email]
       AutoVerifiedAttributes: [email]
       MfaConfiguration: OPTIONAL
