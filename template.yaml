@@ -60,7 +60,11 @@ Resources:
             
   UserPool:
     Type: AWS::Cognito::UserPool
+    # Keep the users even if the stack is deleted or the pool would be replaced.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
+      DeletionProtection: ACTIVE
       UserPoolName: barback-users
       # Only an admin can create accounts. Nobody can sign themselves up.
       AdminCreateUserConfig:
@@ -122,7 +126,11 @@ Resources:
   
   BarbackTable: #name of this resource in your template
     Type: AWS::DynamoDB::Table #make a DynamoDB table
+    # Keep the data even if the stack is deleted or the table would be replaced.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
+      DeletionProtectionEnabled: true
       BillingMode: PAY_PER_REQUEST #pay per read/write; $0 when idle
       AttributeDefinitions:
         - { AttributeName: PK, AttributeType: S }
