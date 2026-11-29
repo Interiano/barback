@@ -2,9 +2,18 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: Barback CI/CD - lets GitHub Actions deploy barback-dev using OIDC (no stored AWS keys)
 
 Parameters:
-  GitHubRepo:
+  GitHubOwner:
     Type: String
-    Default: Interiano/barback
+    Default: Interiano
+  GitHubOwnerId:
+    Type: String
+    Default: '20263409'
+  GitHubRepoName:
+    Type: String
+    Default: barback
+  GitHubRepoId:
+    Type: String
+    Default: '1432831990'
   AppStackName:
     Type: String
     Default: barback-dev
@@ -43,7 +52,11 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepo}:ref:refs/heads/main
+                # GitHub's 2026 format includes permanent IDs (owner@id/repo@id).
+                # The old name-only format is kept too, so either one works.
+                token.actions.githubusercontent.com:sub:
+                  - !Sub repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepoName}@${GitHubRepoId}:ref:refs/heads/main
+                  - !Sub repo:${GitHubOwner}/${GitHubRepoName}:ref:refs/heads/main
       Policies:
         - PolicyName: deploy-barback
           PolicyDocument:
