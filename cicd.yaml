@@ -1,0 +1,122 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Barback CI/CD - lets GitHub Actions deploy barback-dev using OIDC (no stored AWS keys)
+
+Parameters:
+  GitHubRepo:
+    Type: String
+    Default: Interiano/barback
+  AppStackName:
+    Type: String
+    Default: barback-dev
+  SamArtifactsBucket:
+    Type: String
+    Default: aws-sam-cli-managed-default-samclisourcebucket-wofaoprmt6rv
+  SiteBucket:
+    Type: String
+    Default: barback-dev-sitebucket-6folcvkwozdd
+  DistributionId:
+    Type: String
+    Default: E4Q2O02DTSFSC
+
+Resources:
+  # 1. Tell AWS to trust tokens signed by GitHub Actions.
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  # 2. The role GitHub becomes. Only your repo, only the main branch.
+  GitHubDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: barback-github-deploy
+      MaxSessionDuration: 3600 # credentials expire after 1 hour
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepo}:ref:refs/heads/main
+      Policies:
+        - PolicyName: deploy-barback
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Run changesets on the barback-dev stack only (plus the SAM transform).
+              - Effect: Allow
+                Action:
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DeleteChangeSet
+                Resource:
+                  - !Sub arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AppStackName}/*
+                  - !Sub arn:aws:cloudformation:${AWS::Region}:aws:transform/Serverless-2016-10-31
+              # Read-only stack info (status, events, outputs).
+              - Effect: Allow
+                Action:
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:DescribeStackResource
+                  - cloudformation:GetTemplate
+                  - cloudformation:GetTemplateSummary
+                Resource: '*'
+              # Hand the CloudFormation role to CloudFormation (and nothing else).
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt CloudFormationExecRole.Arn
+              # Upload Lambda code packages for SAM.
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                Resource:
+                  - !Sub arn:aws:s3:::${SamArtifactsBucket}
+                  - !Sub arn:aws:s3:::${SamArtifactsBucket}/*
+              # Upload the website.
+              - Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource:
+                  - !Sub arn:aws:s3:::${SiteBucket}
+                  - !Sub arn:aws:s3:::${SiteBucket}/*
+              # Clear the CloudFront cache.
+              - Effect: Allow
+                Action:
+                  - cloudfront:CreateInvalidation
+                  - cloudfront:GetInvalidation
+                Resource: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${DistributionId}
+
+  # 3. The role CloudFormation uses to create the app's resources.
+  #    Only CloudFormation can use it, and only the deploy role can hand it over.
+  CloudFormationExecRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: barback-cfn-exec
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudformation.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AdministratorAccess # tightened in Build 8
+
+Outputs:
+  DeployRoleArn:
+    Value: !GetAtt GitHubDeployRole.Arn
+  CfnExecRoleArn:
+    Value: !GetAtt CloudFormationExecRole.Arn

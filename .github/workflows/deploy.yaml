@@ -1,0 +1,51 @@
+name: Deploy Barback
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-barback
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-west-2
+  STACK_NAME: barback-dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      
+      - name: Log in to AWS with OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::343253677879:role/barback-github-deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Set up SAM CLI
+        uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+
+      - name: Build backend
+        run: sam build
+
+      - name: Deploy backend
+        run: >
+          sam deploy --config-env dev
+          --no-confirm-changeset
+          --no-fail-on-empty-changeset
+          --role-arn arn:aws:iam::343253677879:role/barback-cfn-exec
