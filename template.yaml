@@ -55,6 +55,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: backend/src/health/
+      LoggingConfig:
+        LogGroup: !Ref HealthFunctionLogs
       Handler: app.handler
       Events:
         Health:
@@ -123,6 +125,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: backend/src/me/
+      LoggingConfig:
+        LogGroup: !Ref MeFunctionLogs
       Handler: app.handler
       Events:
         Me:
@@ -161,6 +165,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: backend/src/api/
+      LoggingConfig:
+        LogGroup: !Ref ApiFunctionLogs
       Handler: app.handler
       Environment:
         Variables:
@@ -222,6 +228,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: backend/src/orders/
+      LoggingConfig:
+        LogGroup: !Ref OrdersFunctionLogs
       Handler: app.handler
       Environment:
         Variables:
@@ -247,6 +255,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: backend/src/ai/ #the folder just unzipped
+      LoggingConfig:
+        LogGroup: !Ref AiFunctionLogs
       Handler: app.handler
       Timeout: 29 #ai replies take seconds. your other functions get 10.29 is just under the api gateway's 30-second
       Environment:
@@ -338,6 +348,37 @@ Resources:
       AliasTarget:
         DNSName: !GetAtt SiteDistribution.DomainName
         HostedZoneId: Z2FDTNDATAQYW2
+
+  # Logs: one log group per function, kept for 30 days instead of forever.
+  HealthFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /barback/${AWS::StackName}/health
+      RetentionInDays: 30
+
+  MeFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /barback/${AWS::StackName}/me
+      RetentionInDays: 30
+
+  ApiFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /barback/${AWS::StackName}/api
+      RetentionInDays: 30
+
+  OrdersFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /barback/${AWS::StackName}/orders
+      RetentionInDays: 30
+
+  AiFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /barback/${AWS::StackName}/ai
+      RetentionInDays: 30
 
   # Alerts: email you when the API returns server errors (5xx).
   AlertsTopic:
